@@ -2,12 +2,12 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-app="$HOME/Applications/mdview.app"
+app="$HOME/Applications/docpeek.app"
 bin_dir="$HOME/.local/bin"
-link="$bin_dir/mdview"
+link="$bin_dir/docpeek"
 
 if [ -e "$link" ] || [ -L "$link" ]; then
-    [ "$(readlink "$link" || true)" = "$app/Contents/MacOS/mdview" ] || {
+    [ "$(readlink "$link" || true)" = "$app/Contents/MacOS/docpeek" ] || {
         echo "Refusing to overwrite $link." >&2
         exit 1
     }
@@ -19,6 +19,6 @@ fi
 
 ./scripts/bundle.sh
 mkdir -p "$HOME/Applications" "$bin_dir"
-ditto .build/mdview.app "$app"
-if [ ! -L "$link" ]; then ln -s "$app/Contents/MacOS/mdview" "$link"; fi
+ditto .build/docpeek.app "$app"
+if [ ! -L "$link" ]; then ln -s "$app/Contents/MacOS/docpeek" "$link"; fi
 printf 'Installed %s\n' "$link"

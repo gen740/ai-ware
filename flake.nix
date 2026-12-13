@@ -1,5 +1,5 @@
 {
-  description = "A stateless native macOS Markdown viewer with local MCP tools";
+  description = "A stateless native macOS Markdown and live PDF viewer";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -11,15 +11,15 @@
       packages = forDarwin (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          mdview = pkgs.callPackage ./packaging/mdview.nix { };
+          docpeek = pkgs.callPackage ./packaging/mdview.nix { };
         in {
-          inherit mdview;
-          default = mdview;
+          inherit docpeek;
+          default = docpeek;
         });
       apps = forDarwin (system: {
         default = {
           type = "app";
-          program = "${self.packages.${system}.default}/bin/mdview";
+          program = "${self.packages.${system}.default}/bin/docpeek";
         };
       });
     };

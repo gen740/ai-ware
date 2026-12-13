@@ -8,7 +8,7 @@ import sys
 import tempfile
 import time
 
-exe = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "~/.local/bin/mdview").expanduser()
+exe = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "~/.local/bin/docpeek").expanduser()
 with tempfile.TemporaryDirectory(prefix="mdview-smoke-") as directory:
     path = pathlib.Path(directory) / "a.md"
     path.write_text("# Test\n\n| A | B |\n| - | - |\n| 2 | 3 |\n", encoding="utf-8")
@@ -37,14 +37,14 @@ with tempfile.TemporaryDirectory(prefix="mdview-smoke-") as directory:
     try:
         assert rpc("initialize", dict(protocolVersion="2025-11-25"))["protocolVersion"] == "2025-11-25"
         tools = {tool["name"] for tool in rpc("tools/list")["tools"]}
-        assert tools == {"list_documents", "open_document", "close_document", "highlight_line", "list_comment"}
+        assert tools == {"list_documents", "open_document", "close_document", "highlight_line", "list_comment", "preview_pdf"}
         for _ in range(80):
             entries = content("list_documents")["documents"]
             first = next((doc for doc in entries if pathlib.Path(doc["path"]).resolve() == path.resolve()), None)
             if first:
                 break
             time.sleep(0.1)
-        assert first, "mdview FILE.md did not open its document"
+        assert first, "docpeek FILE.md did not open its document"
         doc = content("open_document", path=str(path.resolve()))["id"]
         assert doc == first["id"], "opening the existing document duplicated its window"
         assert content("highlight_line", document=doc, line=4)["line"] == 4
@@ -66,4 +66,4 @@ with tempfile.TemporaryDirectory(prefix="mdview-smoke-") as directory:
     finally:
         server.stdin.close()
         server.wait(timeout=6)
-print("CLI launch, five MCP tools, and live reload passed.")
+print("CLI launch, MCP tool discovery, Markdown operations, and live Markdown reload passed.")

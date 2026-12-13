@@ -91,12 +91,12 @@ enum IPC {
         }
         let error = errno
         if error == ENOENT || error == ECONNREFUSED { return nil }
-        throw ViewError("Cannot connect to mdview: \(String(cString: strerror(error))).")
+        throw ViewError("Cannot connect to docpeek: \(String(cString: strerror(error))).")
     }
 
     static func call(_ name: String, _ arguments: Object) throws -> Object {
         var fd = try connect()
-        if fd == nil, name == "open_document" {
+        if fd == nil, ["open_document", "preview_pdf"].contains(name) {
             try launchViewer([])
             for _ in 0..<50 {
                 usleep(80_000)
@@ -106,7 +106,7 @@ enum IPC {
         }
         guard let fd else {
             if name == "list_documents" { return ["documents": [Object]()] }
-            throw ViewError("mdview is not running.")
+            throw ViewError("docpeek is not running.")
         }
         defer { Darwin.close(fd) }
         try writeMessage(["name": name, "arguments": arguments], to: fd)
@@ -132,7 +132,7 @@ final class SocketServer {
         guard lock >= 0 else { throw ViewError("Cannot open local socket lock.") }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else {
             Darwin.close(lock)
-            throw ViewError("Another mdview process already owns the local socket.")
+            throw ViewError("Another docpeek process already owns the local socket.")
         }
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { Darwin.close(lock); throw ViewError("Cannot create local socket.") }
@@ -141,7 +141,7 @@ final class SocketServer {
             unlink(IPC.path)
             guard try IPC.address({ bind(fd, $0, $1) }) == 0,
                   chmod(IPC.path, 0o600) == 0, listen(fd, 8) == 0
-            else { throw ViewError("Cannot bind mdview's local socket.") }
+            else { throw ViewError("Cannot bind docpeek's local socket.") }
         } catch {
             unlink(IPC.path)
             Darwin.close(fd)

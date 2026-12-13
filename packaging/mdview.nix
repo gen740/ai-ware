@@ -1,11 +1,11 @@
-{ lib, stdenv, swift, cmark-gfm }:
+{ lib, stdenv, swift, cmark-gfm, makeWrapper, texlive }:
 
 stdenv.mkDerivation {
-  pname = "mdview";
-  version = "0.1.0";
+  pname = "docpeek";
+  version = "0.2.0";
   src = lib.cleanSource ../.;
 
-  nativeBuildInputs = [ swift ];
+  nativeBuildInputs = [ swift makeWrapper ];
   buildInputs = [ cmark-gfm ];
 
   dontConfigure = true;
@@ -36,7 +36,7 @@ stdenv.mkDerivation {
     runHook preCheck
     ./mdview --version
     response=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ./mdview --mcp)
-    for tool in list_documents open_document close_document highlight_line list_comment; do
+    for tool in list_documents open_document close_document highlight_line list_comment preview_pdf; do
       printf '%s' "$response" | grep -q "\"$tool\""
     done
     runHook postCheck
@@ -44,20 +44,22 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    bundle="$out/Applications/mdview.app"
-    install -Dm755 mdview "$bundle/Contents/MacOS/mdview"
+    bundle="$out/Applications/docpeek.app"
+    install -Dm755 mdview "$bundle/Contents/MacOS/docpeek"
+    install -Dm644 packaging/mdview.icns "$bundle/Contents/Resources/mdview.icns"
     install -Dm644 packaging/Info.plist "$bundle/Contents/Info.plist"
     substituteInPlace "$bundle/Contents/Info.plist" \
       --replace-fail "LSMinimumSystemVersion</key><string>13.0" "LSMinimumSystemVersion</key><string>14.0"
     mkdir -p "$out/bin"
-    ln -s ../Applications/mdview.app/Contents/MacOS/mdview "$out/bin/mdview"
+    makeWrapper "$bundle/Contents/MacOS/docpeek" "$out/bin/docpeek" \
+      --prefix PATH : "${lib.makeBinPath [ texlive.bin.core.synctex ]}"
     runHook postInstall
   '';
 
   meta = {
-    description = "Native macOS Markdown viewer with local MCP tools";
-    homepage = "https://github.com/gen740/mdview";
-    mainProgram = "mdview";
+    description = "Native macOS live Markdown and PDF preview with SyncTeX";
+    homepage = "https://github.com/gen740/docpeek";
+    mainProgram = "docpeek";
     platforms = lib.platforms.darwin;
   };
 }

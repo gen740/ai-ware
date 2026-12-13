@@ -6,8 +6,8 @@ enum MCP {
     static let document: Object = ["type": "string", "description": "Document ID returned by list_documents or open_document."]
     static let line: Object = ["type": "integer", "minimum": 1, "description": "1-based Markdown source line."]
 
-    static func schema(_ properties: [String: Object]) -> Object {
-        ["type": "object", "properties": properties, "required": properties.keys.sorted(),
+    static func schema(_ properties: [String: Object], required: [String]? = nil) -> Object {
+        ["type": "object", "properties": properties, "required": required ?? properties.keys.sorted(),
          "additionalProperties": false]
     }
 
@@ -16,6 +16,11 @@ enum MCP {
          "inputSchema": schema([:])],
         ["name": "open_document", "description": "Open or focus a local Markdown file.",
          "inputSchema": schema(["path": path])],
+        ["name": "preview_pdf", "description": "Open or focus a local live PDF preview, optionally jumping to a 1-based page. Does not modify the PDF.",
+         "inputSchema": schema([
+            "path": ["type": "string", "description": "Absolute path to a local PDF file."],
+            "page": ["type": "integer", "minimum": 1, "description": "Optional 1-based page number."]
+         ], required: ["path"])],
         ["name": "close_document", "description": "Close a Markdown window and discard its transient annotations. Does not delete the file.",
          "inputSchema": schema(["document": document])],
         ["name": "highlight_line", "description": "Scroll to the Markdown source line and highlight the rendered line or enclosing block.",
@@ -40,6 +45,14 @@ enum MCP {
             guard arguments.count == 1, let path = arguments["path"] as? String, path.hasPrefix("/"),
                   !path.utf8.contains(0)
             else { throw ViewError("Provide an absolute path without NUL characters.") }
+        case "preview_pdf":
+            guard arguments.keys.allSatisfy({ ["path", "page"].contains($0) }),
+                  let path = arguments["path"] as? String, path.hasPrefix("/"),
+                  !path.utf8.contains(0), URL(fileURLWithPath: path).pathExtension.lowercased() == "pdf"
+            else { throw ViewError("Provide an absolute local PDF path and, optionally, a page number.") }
+            if let page = arguments["page"], positiveInteger(page) == nil {
+                throw ViewError("Provide a positive integer page number.")
+            }
         case "close_document", "list_comment", "highlight_line":
             let needsLine = name == "highlight_line"
             guard arguments.count == (needsLine ? 2 : 1),
@@ -68,7 +81,7 @@ enum MCP {
             let supported = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
             result = ["protocolVersion": supported.contains(requested) ? requested : "2025-11-25",
                       "capabilities": ["tools": Object()],
-                      "serverInfo": ["name": "mdview", "version": "0.1.0"]]
+                      "serverInfo": ["name": "docpeek", "version": "0.2.0"]]
         case "ping": result = [:]
         case "tools/list": result = ["tools": tools]
         case "tools/call":

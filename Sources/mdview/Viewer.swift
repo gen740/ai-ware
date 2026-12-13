@@ -170,6 +170,7 @@ private final class LineBridge: NSObject, WKScriptMessageHandler {
 
 final class Viewer: NSObject, NSApplicationDelegate {
     private var documents: [Document] = []
+    private var pdfs: [URL: PDFPreview] = [:]
     private var server: SocketServer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -181,10 +182,10 @@ final class Viewer: NSObject, NSApplicationDelegate {
         root.submenu = actions
         actions.addItem(withTitle: "Open…", action: #selector(openPanel), keyEquivalent: "o").target = self
         actions.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        actions.addItem(withTitle: "Quit mdview", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        actions.addItem(withTitle: "Quit docpeek", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         do {
             server = try SocketServer { [weak self] request in
-                guard let self else { return ["error": "mdview is closing."] }
+                guard let self else { return ["error": "docpeek is closing."] }
                 do { return try self.handle(request) }
                 catch { return ["error": error.localizedDescription] }
             }
@@ -195,7 +196,10 @@ final class Viewer: NSObject, NSApplicationDelegate {
 
     func application(_ sender: NSApplication, open urls: [URL]) {
         for url in urls {
-            do { _ = try openDocument(url) }
+            do {
+                if url.pathExtension.lowercased() == "pdf" { try openPDF(url, location: nil) }
+                else { _ = try openDocument(url) }
+            }
             catch { showError(error) }
         }
     }
@@ -235,6 +239,7 @@ final class Viewer: NSObject, NSApplicationDelegate {
     private func handle(_ request: Object) throws -> Object {
         guard let name = request["name"] as? String, let arguments = request["arguments"] as? Object
         else { throw ViewError("Malformed local tool request.") }
+        if name == "preview_pdf" { return try previewPDF(arguments) }
         try MCP.validate(name, arguments)
         if name == "list_documents" { return ["documents": documents.map { $0.data() }] }
         if name == "open_document", let path = arguments["path"] as? String {
@@ -256,5 +261,44 @@ final class Viewer: NSObject, NSApplicationDelegate {
         case "list_comment": return ["document": id, "comments": doc.commentData()]
         default: throw ViewError("Unknown tool.")
         }
+    }
+}
+
+private extension Viewer {
+    func openPDF(_ input: URL, location: PDFLocation?) throws {
+        // Keep the requested path rather than resolving symlinks: a watch build
+        // may update the target by replacing it or redirecting the symlink.
+        let url = input.standardizedFileURL
+        guard input.isFileURL, url.pathExtension.lowercased() == "pdf",
+              try url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+        else { throw ViewError("Open an existing local PDF.") }
+        if let preview = pdfs[url] {
+            try? preview.reload()
+            try preview.focus(location)
+            return
+        }
+        let preview = try PDFPreview(url: url)
+        try preview.focus(location)
+        preview.onClose = { [weak self] in self?.pdfs.removeValue(forKey: url) }
+        pdfs[url] = preview
+    }
+
+    func previewPDF(_ arguments: Object) throws -> Object {
+        guard let path = arguments["path"] as? String, path.hasPrefix("/")
+        else { throw ViewError("Invalid PDF path.") }
+        var location: PDFLocation?
+        if let value = arguments["page"] {
+            guard let page = MCP.positiveInteger(value) else { throw ViewError("Invalid page.") }
+            var point: CGPoint?
+            if arguments["x"] != nil || arguments["y"] != nil {
+                guard let x = arguments["x"] as? Double, x.isFinite,
+                      let y = arguments["y"] as? Double, y.isFinite
+                else { throw ViewError("Invalid SyncTeX coordinates.") }
+                point = CGPoint(x: x, y: y)
+            }
+            location = PDFLocation(page: page, point: point)
+        }
+        try openPDF(URL(fileURLWithPath: path), location: location)
+        return ["opened": path]
     }
 }
