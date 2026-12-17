@@ -58,7 +58,7 @@ stdenv.mkDerivation {
 
   meta = {
     description = "Native macOS live Markdown and PDF preview with SyncTeX";
-    homepage = "https://github.com/gen740/docpeek";
+    homepage = "https://github.com/gen740/ai-ware/tree/main/docpeek";
     mainProgram = "docpeek";
     platforms = lib.platforms.darwin;
   };

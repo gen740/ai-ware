@@ -11,6 +11,6 @@ nix run github:gen740/ai-ware#docpeek -- report.md
 nix run github:gen740/ai-ware#docpeek -- --mcp
 ```
 
-See [Docpeek](tools/docpeek/README.md) for macOS requirements, PDF navigation and MCP tools. It is the first tool, under `tools/docpeek/`. The [original repository](https://github.com/gen740/docpeek) is left intact for existing installations.
+See [Docpeek](docpeek/README.md) for macOS requirements, PDF navigation and MCP tools. It is the first tool, under `docpeek/`. The [original repository](https://github.com/gen740/docpeek) is retained as a read-only archive for existing installations.
 
 The public remote is for `main` only. Keep work in progress local or on a separate, private remote; branch names do not make content private on GitHub.

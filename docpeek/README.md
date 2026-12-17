@@ -7,8 +7,8 @@ A small, read-only macOS viewer for local Markdown and PDF files. Run `docpeek r
 On macOS 14 or later with flakes enabled:
 
 ```sh
-nix run github:gen740/docpeek -- report.md
-nix run github:gen740/docpeek -- --mcp
+nix run github:gen740/ai-ware#docpeek -- report.md
+nix run github:gen740/ai-ware#docpeek -- --mcp
 ```
 
 The first source build can download the Swift toolchain and macOS SDK. They are not needed by the running app.
@@ -16,7 +16,7 @@ The first source build can download the Swift toolchain and macOS SDK. They are 
 For a Codex MCP entry that runs through Nix:
 
 ```sh
-codex mcp add docpeek -- nix run github:gen740/docpeek -- --mcp
+codex mcp add docpeek -- nix run github:gen740/ai-ware#docpeek -- --mcp
 ```
 
 ## Live PDF preview and forward SyncTeX
@@ -50,8 +50,8 @@ windows are not included in the Markdown document list.
 macOS 13+ and Swift 5.9+ (Xcode Command Line Tools):
 
 ```sh
-git clone https://github.com/gen740/docpeek.git
-cd docpeek
+git clone https://github.com/gen740/ai-ware.git
+cd ai-ware/docpeek
 ./scripts/install.sh
 docpeek report.md
 ```

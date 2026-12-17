@@ -7,7 +7,7 @@
       darwin = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-darwin" ];
     in {
       packages = darwin (system:
-        let docpeek = nixpkgs.legacyPackages.${system}.callPackage ./tools/docpeek/packaging/mdview.nix { };
+        let docpeek = nixpkgs.legacyPackages.${system}.callPackage ./docpeek/packaging/mdview.nix { };
         in { inherit docpeek; default = docpeek; });
 
       apps = darwin (system:
